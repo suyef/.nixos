@@ -44,7 +44,7 @@ lib,
     extraPortals = with pkgs; [
       xdg-desktop-portal-gtk
       kdePackages.xdg-desktop-portal-kde
-      #kdePackages.kwallet
+      kdePackages.kwallet
     ];
   };
 

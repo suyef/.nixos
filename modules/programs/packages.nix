@@ -88,6 +88,9 @@ in {
     ffmpeg
     uv
     jdk
+    #python3
+
+    darktable
 
     foot
     tmux

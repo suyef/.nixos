@@ -23,6 +23,10 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     nur = {
       url = "github:nix-community/NUR";
@@ -85,41 +89,13 @@
     codex-desktop.url = "github:ilysenko/codex-desktop-linux";
   };
 
-  outputs = inputs @ {
-    self,
-    nixpkgs,
-    ...
-  }: let
-    system = "x86_64-linux";
-    pkgs = import nixpkgs {inherit system;};
-    lib = import ./lib/mkHost.nix {inherit inputs;};
-    #overlays = [ inputs.stm32cubeide.overlays.default ];
-  in {
-    nixosModules = {
-      nix-file-overlay = ./modules/nix-file-overlay;
-      dreamingoptimal = ./modules/dreamingoptimal;
-      dreamingoptimal-ram = ./modules/dreamingoptimal/ram.nix;
-      dreamingoptimal-tmp = ./modules/dreamingoptimal/tmp.nix;
-      dreamingoptimal-swap-fallback = ./modules/dreamingoptimal/swap-fallback.nix;
-      dreamingoptimal-process-tuning = ./modules/dreamingoptimal/process-tuning.nix;
-      dreamingoptimal-sysctl = ./modules/dreamingoptimal/sysctl.nix;
-      dreamingoptimal-bpftune = ./modules/dreamingoptimal/bpftune.nix;
-      dreamingoptimal-cachykernel = ./modules/dreamingoptimal/cachykernel.nix;
-      dreamingoptimal-fstrim = ./modules/dreamingoptimal/fstrim.nix;
-      dreamingoptimal-envfs = ./modules/dreamingoptimal/envfs.nix;     
-    };
+  outputs = inputs:
+    inputs.flake-parts.lib.mkFlake {inherit inputs;} {
+      systems = ["x86_64-linux"];
 
-    hmModules = {
-      nix-file-overlay = ./modules/nix-file-overlay/hm-module.nix;
+      imports = [
+        ./parts/modules.nix
+        ./parts/hosts.nix
+      ];
     };
-    nixosConfigurations = {
-      tuna = lib.mkHost {
-        hostname = "tuna";
-	hostPath = "tuna";
-	extraModules = [
-	    #./modules/programs/virtualization TODO fix
-	];
-      };
-    };
-  };
 }
