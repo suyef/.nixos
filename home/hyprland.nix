@@ -4,6 +4,13 @@
   # hint electron apps to use wayland
   home.sessionVariables.NIXOS_OZONE_WL = "1";
 
+  # ChatGPT Community's launcher otherwise inherits NIXOS_OZONE_WL and
+  # forces native Wayland, which triggers compositor crashes on this host.
+  # App-specific flags are loaded after that opt-in and override it.
+  xdg.configFile."codex-desktop/electron-flags.conf".text = ''
+    --ozone-platform=x11
+  '';
+
 #  xdg.configFile."uwsm/env".source = "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh"; # embrace systemd
 
 

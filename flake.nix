@@ -6,7 +6,7 @@
       "https://install.determinate.systems?priority=20"
       "https://cache.nixos.org?priority=40"
       "https://nix-community.cachix.org?priority=41"
-      "https://attic.xuyh0120.win/lantian?priority=42"
+      #"https://attic.xuyh0120.win/lantian?priority=42"
       "https://numtide.cachix.org?priority=43"
       "https://vicinae.cachix.org?priority=44"
       "https://noctalia.cachix.org?priority=45"
@@ -82,11 +82,16 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    driftwm = {
-      url = "github:malbiruk/driftwm";
+    codex-desktop.url = "github:ilysenko/codex-desktop-linux";
+    helium-flake = {
+      url = "github:oxcl/nix-flake-helium-browser";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    codex-desktop.url = "github:ilysenko/codex-desktop-linux";
+    # Source only: built by packages/horizon. `nix flake update horizon` to move to a newer commit.
+    horizon = {
+      url = "github:horizon-rust/horizon";
+      flake = false;
+    };
   };
 
   outputs = inputs:

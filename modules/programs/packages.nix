@@ -21,12 +21,12 @@
     nativeBuildInputs = [pkgs.pkg-config];
     buildInputs = [pkgs.openssl];
   };
+
+  horizon = pkgs.callPackage ../../packages/horizon {src = inputs.horizon;};
 in {
   programs = {};
 
   programs.fish.enable = true;
-
-  programs.driftwm.enable = true;
 
   environment.systemPackages = with pkgs; [
     git
@@ -79,8 +79,14 @@ in {
 
     yazi
 
+    # minecraft in rust, built from source
+    horizon.launcher
+    horizon.game
+
     # the browser
     inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+
+    inputs.helium-flake.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     bun
     rustup
@@ -89,6 +95,7 @@ in {
     uv
     jdk
     #python3
+    gh
 
     darktable
 

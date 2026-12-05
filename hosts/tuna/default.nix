@@ -46,6 +46,19 @@
   # --without-gda is passed, causing a build failure due to missing DOCA gpunetio headers.
   nixpkgs.overlays = [
     (final: prev: {
+      # SEGGER requires a license-acceptance POST. curl rejects POST with
+      # fetchurl's resume flags ("HTTP upload cannot be resumed"). Keep the
+      # upstream URL/hash and disable resume only for this package's fetches.
+      segger-jlink = prev.segger-jlink.override {
+        fetchurl = args: (prev.fetchurl args).overrideAttrs (old: {
+          builder = prev.writeText "segger-fetchurl-no-resume.sh" (
+            builtins.replaceStrings ["--continue-at -" "-C -"] ["" ""]
+              (builtins.readFile old.builder)
+          );
+        });
+      };
+      segger-jlink-headless = final.segger-jlink.override {headless = true;};
+
       ucx = prev.ucx.overrideAttrs (old: {
         configureFlags = (old.configureFlags or []) ++ [
           "--without-gda"
