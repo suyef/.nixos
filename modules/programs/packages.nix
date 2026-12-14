@@ -46,7 +46,7 @@ in {
     pinentry-qt
     gnupg
     btop
-    nvtopPackages.full
+    nvtop
     xdg-desktop-portal
 
     wl-clipboard-rs
