@@ -59,14 +59,14 @@ in {
     alacritty
     android-tools
 
-    # sin
-    stm32cubemx
-    vscode 
     zed-editor
 
     codex
     claude-code
+    antigravity-cli
     inputs.codex-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
+    herdr
+    herdr-core
 
     clang
     llvm

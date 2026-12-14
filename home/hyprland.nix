@@ -11,8 +11,19 @@
     --ozone-platform=x11
   '';
 
-#  xdg.configFile."uwsm/env".source = "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh"; # embrace systemd
+  # Keep Hyprland first for portals. Electron uses the KDE identity and version
+  # to select KWallet 6 for applications started in this session.
+  xdg.configFile."uwsm/env-hyprland".text = ''
+    export XDG_CURRENT_DESKTOP=Hyprland:KDE
+    export KDE_SESSION_VERSION=6
+  '';
 
+  # KDE's XDG autostart entry also matches our secondary desktop identity.
+  # Only restore Plasma's saved windows when using a different login session.
+  xdg.configFile."systemd/user/app-org.kde.plasma\\x2dfallback\\x2dsession\\x2drestore@autostart.service.d/hyprland.conf".text = ''
+    [Unit]
+    ConditionEnvironment=!XDG_SESSION_DESKTOP=Hyprland
+  '';
 
 #disable these to make room for noctalia
 
@@ -68,20 +79,10 @@
     };
     Install.WantedBy = lib.mkForce ["hyprland-session.target"];
   };
-  systemd.user.services.kwallet-pam = {
-    Unit = {
-      Description = "KWallet PAM Auto-unlock";
-      PartOf = ["hyprland-session.target"];
-      After = ["hyprland-session.target"];
-    };
-    Install = {
-      WantedBy = ["hyprland-session.target"];
-    };
-    Service = {
-      ExecStart = "${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init";
-      Type = "oneshot";
-    };
-  };
+  # UWSM and Plasma both start graphical-session.target. Use KDE's own unit
+  # so the PAM handoff runs once even when Plasma pulls it in as well.
+  xdg.configFile."systemd/user/graphical-session.target.wants/plasma-kwallet-pam.service".source =
+    "${pkgs.kdePackages.kwallet-pam}/share/systemd/user/plasma-kwallet-pam.service";
   systemd.user.services.wl-clip-persist = {
     Unit = {
       Description = "Persistent clipboard for Wayland";

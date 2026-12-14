@@ -89,7 +89,7 @@
     };
     # Source only: built by packages/horizon. `nix flake update horizon` to move to a newer commit.
     horizon = {
-      url = "github:horizon-rust/horizon";
+      url = "https://gitlab.com/horizon-rust/horizon";
       flake = false;
     };
   };
