@@ -17,7 +17,8 @@
   security.rtkit.enable = true;
   security.sudo-rs.enable = true;
   security.sudo-rs.wheelNeedsPassword = false;
-  security.pam.services.login.enableKwallet = true;
+  # Ly uses the login PAM stack for both authentication and session setup.
+  security.pam.services.login.kwallet.enable = true;
   # fscrypt for home folder encryption
   security.pam.enableFscrypt = true;
   security.pam.loginLimits = [

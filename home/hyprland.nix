@@ -1,6 +1,14 @@
-{ pkgs, lib, config, inputs, ... }:
-{
-  #imports = [ inputs.hyprland.homeModules.default ];
+{ pkgs, lib, config, ... }:
+let
+  linkHypr = name: config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/.nixos/home/config/hypr/${name}";
+in {
+  # Link the checkout files individually so hypridle and Noctalia can write
+  # their own files alongside them.
+  xdg.configFile."hypr/hyprland.lua".source = linkHypr "hyprland.lua";
+  xdg.configFile."hypr/hl.meta.lua".source = linkHypr "hl.meta.lua";
+  xdg.configFile."hypr/.luarc.json".source = linkHypr ".luarc.json";
+
   # hint electron apps to use wayland
   home.sessionVariables.NIXOS_OZONE_WL = "1";
 
@@ -16,6 +24,12 @@
   xdg.configFile."uwsm/env-hyprland".text = ''
     export XDG_CURRENT_DESKTOP=Hyprland:KDE
     export KDE_SESSION_VERSION=6
+  '';
+
+  # The Hyprland portal checks for an exact match instead of a desktop list.
+  xdg.configFile."systemd/user/xdg-desktop-portal-hyprland.service.d/desktop.conf".text = ''
+    [Service]
+    Environment=XDG_CURRENT_DESKTOP=Hyprland
   '';
 
   # KDE's XDG autostart entry also matches our secondary desktop identity.
@@ -83,6 +97,19 @@
   # so the PAM handoff runs once even when Plasma pulls it in as well.
   xdg.configFile."systemd/user/graphical-session.target.wants/plasma-kwallet-pam.service".source =
     "${pkgs.kdePackages.kwallet-pam}/share/systemd/user/plasma-kwallet-pam.service";
+
+  # UWSM imports the PAM socket and Wayland display during session startup.
+  # Keep SSH and GPG waiting until the PAM-started wallet owns its D-Bus name.
+  xdg.configFile."systemd/user/plasma-kwallet-pam.service.d/login.conf".text = ''
+    [Unit]
+    After=wayland-session-waitenv.service
+    ConditionEnvironment=PAM_KWALLET5_LOGIN
+
+    [Service]
+    Type=oneshot
+    ExecStartPost=${lib.getExe' pkgs.glib "gdbus"} wait --session --timeout 5 org.freedesktop.secrets
+  '';
+
   systemd.user.services.wl-clip-persist = {
     Unit = {
       Description = "Persistent clipboard for Wayland";

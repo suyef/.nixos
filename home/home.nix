@@ -69,12 +69,6 @@
     };
   };
 
-  home.file."~/.config/hypr" = {
-     source = ./config/hypr;
-     recursive = true;
-     force = true;
-  };
-
   home.file."./.config/alacritty" = {
     source = ./config/alacritty;
     recursive = true;

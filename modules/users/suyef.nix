@@ -41,20 +41,6 @@ in {
     # Group for non-admin users to access nix
     users.groups.nix = {};
 
-    security = {
-      # auto unlock kwallet on boot
-      pam = {
-        services = {
-          "suyef" = {
-            kwallet = {
-              enable = true;
-              package = pkgs.kdePackages.kwallet-pam;
-            };
-          };
-        };
-      };
-    };
-
     users.users.suyef = {
       isNormalUser = true;
       description = "suyef";

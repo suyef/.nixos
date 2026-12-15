@@ -529,13 +529,17 @@
     "horizon": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-2IElONpZWRwXhPzvSz4aGVfZxxS1vBDojrVhgKpzCaI=",
-        "type": "file",
-        "url": "https://gitlab.com/horizon-rust/horizon"
+        "lastModified": 1797278157,
+        "narHash": "sha256-XTt6cWXZ7JK4wRcAaJ+6m0r3BCrwx+MC0NgBaUs9ynU=",
+        "owner": "horizon-rust",
+        "repo": "horizon",
+        "rev": "0e83be024f6e44dc83ef86eb53c0f97baada063b",
+        "type": "gitlab"
       },
       "original": {
-        "type": "file",
-        "url": "https://gitlab.com/horizon-rust/horizon"
+        "owner": "horizon-rust",
+        "repo": "horizon",
+        "type": "gitlab"
       }
     },
     "hyprcursor": {

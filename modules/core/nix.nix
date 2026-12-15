@@ -50,6 +50,8 @@ in
       # Use available binary caches, this is not Gentoo
       # this also allows us to use remote builders to reduce build times and batter usage
       builders-use-substitutes = true;
+      extra-substituters = ["https://cache.lantian.pub/lantian?priority=42"];
+      extra-trusted-public-keys = ["lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="];
 
       # We are using flakes, so enable the experimental features
       experimental-features = [
