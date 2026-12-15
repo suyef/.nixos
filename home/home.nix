@@ -1,11 +1,10 @@
-{ pkgs, inputs, ... }: {
+{pkgs, ...}: {
   imports = [
     ./nixvim/nvim.nix
     ./fish.nix
     ./hyprland.nix
     ./vicinae.nix
     ./noctalia.nix
-    #./stylix.nix
   ];
 
   home = {
@@ -79,22 +78,18 @@
     recursive = true;
   };
 
-  home.file."Pictures/wallpapers" = {
-    source = ./config/wallpapers;
-    recursive = true;
-  };
-
-  #programs.neovim.enable = true;
   home.packages = with pkgs; [
     opencode
     apple-cursor
     hyprcursor
-    waybar
-    eww
-    inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
-  
-  programs.home-manager.enable = true;
+
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    config.global.warn_timeout = "0";
+  };
+
   programs.git = {
     enable = true;
     settings = {
@@ -114,6 +109,8 @@
     EDITOR = "nvim";
     VISUAL = "nvim";
   };
+
+  manual.manpages.enable = false;
 
   home.stateVersion = "26.05";
 }

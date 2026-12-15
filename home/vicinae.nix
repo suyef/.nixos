@@ -2,7 +2,7 @@
   imports = [ inputs.vicinae.homeManagerModules.default ];
   programs.vicinae = {
     enable = true;
-    package = pkgs.vicinae;
+    package = inputs.vicinae.packages.${pkgs.stdenv.hostPlatform.system}.default;
     systemd = {
       enable = true;
       autoStart = true;

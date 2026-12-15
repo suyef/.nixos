@@ -6,7 +6,7 @@
   ];
   programs.nixvim = {
     enable = true;
-    nixpkgs.config.allowUnfree = true;
+    nixpkgs.useGlobalPackages = true;
     opts = {
       number = true;
       shiftwidth = 2;
@@ -159,9 +159,9 @@
           };
           rust_analyzer = {
             enable = true;
-            installRustc = true;
-            installCargo = true;
-            installRustfmt = true;
+            installRustc = false;
+            installCargo = false;
+            installRustfmt = false;
           };
         };
       };
@@ -447,7 +447,7 @@
         enable = true;
         settings = {
           cmd = [ "bash -c nvim" ];
-          debug = true;
+          debug = false;
         };
         sources = {
           code_actions = {
@@ -458,7 +458,6 @@
             statix.enable = true;
             deadnix.enable = true;
             pylint.enable = true;
-            checkstyle.enable = true;
           };
           formatting = {
             alejandra.enable = true;
@@ -471,7 +470,6 @@
                      }
               '';
             };
-            nixpkgs_fmt.enable = true;
             prettier = {
               enable = true;
               disableTsServerFormatter = true;

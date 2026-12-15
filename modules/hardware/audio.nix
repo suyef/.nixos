@@ -1,4 +1,4 @@
-{pkgs, ...}: {
+{...}: {
   services.pulseaudio.enable = false;
 
   services.pipewire = {
@@ -6,7 +6,8 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
+    # Use `pw-jack <cmd>` instead of deprecated global LD_LIBRARY_PATH injection
+    jack.enable = false;
     systemWide = false;
     wireplumber.enable = true;
   };

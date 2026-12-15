@@ -6,7 +6,14 @@ rustPlatform.buildRustPackage {
   pname = "nix-file-overlay";
   version = "0.1.0";
 
-  src = ./.;
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./Cargo.toml
+      ./Cargo.lock
+      ./src
+    ];
+  };
 
   cargoHash = "sha256-ota0DjsOQrzxVclAS7u0/vo/RbMN3x5d+ucHkLsL79Q=";
 

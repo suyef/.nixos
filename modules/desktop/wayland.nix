@@ -1,12 +1,5 @@
-{ 
-pkgs, 
-inputs, 
-lib,
-... 
-}:
-{
- # System-wide MIME associations to ensure consistency with portal usage
-
+{pkgs, ...}: {
+  # System-wide MIME associations to ensure consistency with portal usage
   xdg.mime = {
     enable = true;
     defaultApplications = {
@@ -48,7 +41,6 @@ lib,
     ];
   };
 
-
   services.envfs.enable = true;
 
   services.xserver.enable = true;
@@ -57,6 +49,7 @@ lib,
 
   services.displayManager.ly = {
     enable = true;
+    settings.tty = 2;
   };
 
   services.desktopManager.plasma6.enable = true;
@@ -66,6 +59,7 @@ lib,
     elisa
     krdp
     plasma-browser-integration
+    plasma-workspace-wallpapers
     discover
   ];
 
@@ -74,16 +68,16 @@ lib,
     XDG_MENU_PREFIX = "plasma-";
   };
 
-  # This fixes the unpopulated MIME menus in kde applications
-  environment.etc."/xdg/menus/plasma-applications.menu".text =
-    builtins.readFile "${pkgs.kdePackages.plasma-workspace}/etc/xdg/menus/plasma-applications.menu";
+  # Symlink instead of builtins.readFile to eliminate Import From Derivation (IFD)
+  environment.etc."xdg/menus/plasma-applications.menu".source =
+    "${pkgs.kdePackages.plasma-workspace}/etc/xdg/menus/plasma-applications.menu";
 
   programs.hyprland = {
     enable = true;
     withUWSM = true;
     xwayland.enable = true;
-    package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-    portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+    package = pkgs.hyprland;
+    portalPackage = pkgs.xdg-desktop-portal-hyprland;
   };
 
   services.xserver.xkb = {
@@ -97,10 +91,5 @@ lib,
   # dconf needed for GTK apps and virt-manager
   programs.dconf.enable = true;
 
-  environment.etc = {
-    # https://github.com/Scrut1ny/Hypervisor-Phantom
-    "ovmf" = {
-      source = ../../home/config/ovmf;
-    };
-  };
+  environment.etc."ovmf".source = "${pkgs.OVMF.fd}/FV";
 }

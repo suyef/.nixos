@@ -1,8 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   services.samba = {
     enable = false;
 
@@ -30,30 +26,9 @@
   # To make SMB mounting easier on the command line
   environment.systemPackages = with pkgs; [cifs-utils];
 
-  # mDNS for Samba
+  # mDNS for Samba (disabled by default; resolved handles .local resolution)
   services.avahi = {
     enable = false;
     nssmdns4 = true;
-    publish = {
-      enable = false;
-      addresses = true;
-      domain = true;
-      hinfo = true;
-      userServices = true;
-      workstation = true;
-    };
-    extraServiceFiles = {
-      smb = ''
-        <?xml version="1.0" standalone='no'?><!--*-nxml-*-->
-        <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
-        <service-group>
-          <name replace-wildcards="yes">%h</name>
-          <service>
-            <type>_smb._tcp</type>
-            <port>445</port>
-          </service>
-        </service-group>
-      '';
-    };
   };
 }

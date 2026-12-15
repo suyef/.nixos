@@ -1,7 +1,5 @@
 {pkgs, ...}: {
-  # Flatpak + Discover integration (desktop only)
   services.flatpak.enable = true;
-  services.packagekit.enable = true;
 
   # Flatpak auto-update (system-wide)
   systemd.services.flatpak-update = {

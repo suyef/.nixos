@@ -1,6 +1,9 @@
-{ pkgs, ... }: {
+{...}: {
   boot = {
-    loader.limine.enable = true;
+    loader.limine = {
+      enable = true;
+      maxGenerations = 5;
+    };
     loader.efi.canTouchEfiVariables = true;
     consoleLogLevel = 0;
     initrd = {
@@ -11,8 +14,5 @@
         after = ["systemd-modules-load.service"];
       };
     };
-    kernelParams = [
-      "acpi_call"
-    ];
   };
 }

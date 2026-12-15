@@ -1,57 +1,50 @@
 {
-  pkgs,
   config,
   lib,
   inputs,
   ...
 }: let
   flakeNixConfig = (import ../../flake.nix).nixConfig;
-  determinateNixPackages = inputs.determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system};
-  emptySentryNative = pkgs.runCommand "empty-sentry-native" {} ''
-    mkdir -p $out/bin $out/lib/debug
-  '';
-  determinateNixNoSentry = determinateNixPackages.nix.override {
-    sentry-native = emptySentryNative;
-    nix-cli = determinateNixPackages.nix-cli.overrideAttrs (old: {
-      buildInputs =
-        lib.filter
-        (pkg: (pkg.pname or pkg.name or "") != "sentry-native")
-        (old.buildInputs or []);
-      mesonFlags =
-        lib.filter
-        (flag: !(lib.hasPrefix "-Dcrashpad-handler=" flag) && flag != "-Dsentry=enabled")
-        (old.mesonFlags or [])
-        ++ ["-Dsentry=disabled"];
-    });
-  };
-in
- {
+  # Exclude `self` so edits to ~/.nixos do not rewrite /etc/nix/nix.custom.conf
+  # or pin a copy of the flake source tree into every system generation.
+  pinnedInputs = lib.filterAttrs (name: _: name != "self") inputs;
+in {
   nix = rec {
     # Channels are dead, long live flakes
     channel.enable = false;
 
-    # Make builds run with low priority so my system stays responsive
-    daemonCPUSchedPolicy = "idle";
-    daemonIOSchedClass = "idle";
+    # Keep UI responsive without starving nix-daemon builds on idle priority
+    daemonCPUSchedPolicy = "batch";
+    daemonIOSchedClass = "best-effort";
+    daemonIOSchedPriority = 5;
 
-    # Do garbage collections whenever there is less than 3GB free space left
-    extraOptions = ''
-      max-free = ${toString (1024 * 1024 * 1024)}
-      min-free = ${toString (100 * 1024 * 1024)}
-    '';
+    # Deduplicate on a weekly timer instead of synchronously on every store write
+    optimise = {
+      automatic = true;
+      dates = ["weekly"];
+    };
 
     settings = {
       # Enable parallel evaluation (Determinate Nix 3.11+)
       eval-cores = 0;
 
-      # Allow using flakes & automatically optimize the nix store
-      auto-optimise-store = true;
+      # Use scheduled nix.optimise instead of synchronous per-build hardlinking
+      auto-optimise-store = false;
 
-      # Use available binary caches, this is not Gentoo
-      # this also allows us to use remote builders to reduce build times and batter usage
+      # Trigger GC below 5 GiB free and free up to 15 GiB
+      min-free = 5 * 1024 * 1024 * 1024;
+      max-free = 15 * 1024 * 1024 * 1024;
+
+      # Binary caches (system-level, no --accept-flake-config prompt needed)
       builders-use-substitutes = true;
-      extra-substituters = ["https://cache.lantian.pub/lantian?priority=42"];
-      extra-trusted-public-keys = ["lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="];
+      substituters = lib.mkForce flakeNixConfig.substituters;
+      trusted-public-keys =
+        lib.mkForce ([
+            "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          ]
+          ++ flakeNixConfig.extra-trusted-public-keys);
+      connect-timeout = 3;
+      fallback = true;
 
       # We are using flakes, so enable the experimental features
       experimental-features = [
@@ -72,23 +65,24 @@ in
       # https://github.com/NixOS/nix/issues/8890#issuecomment-1703988345
       nix-path = nixPath;
 
-      # Relax sandbox to allow DMI access for QEMU spoofing
-      sandbox = "relaxed";
+      sandbox = true;
     };
 
     # Make legacy nix commands consistent as well
     nixPath = lib.mapAttrsToList (key: value: "${key}=${value.to.path}") config.nix.registry;
 
-    package = lib.mkForce determinateNixNoSentry;
-
-    # Automtaically pin registries based on inputs
-    registry = lib.mapAttrs (_: v: {flake = v;}) inputs;
+    # Automatically pin registries based on inputs (excluding `self`)
+    registry = lib.mapAttrs (_: v: {flake = v;}) pinnedInputs;
   };
 
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
-  # Standard SSL cert location for precompiled binaries
+  # Avoid duplicating nixpkgs paths into NIX_PATH and the system registry
+  nixpkgs.flake.setNixPath = false;
+  nixpkgs.flake.setFlakeRegistry = false;
+
+  # Standard SSL cert location for precompiled binaries & telemetry opt-out
   environment.variables = {
     SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
     NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
@@ -108,19 +102,6 @@ in
           fi
         done
       )
-    fi
-  '';
-
-  # Store config hash after successful activation for update-system to check
-  system.activationScripts.storeConfigHash = let
-    flakeDir = config.users.users.suyef.home + "/.nixos";
-    hashFlakeState = import ../../lib/hash-flake-state.nix {inherit pkgs;};
-  in ''
-    FLAKE_DIR="${flakeDir}"
-    CACHE_FILE="/var/lib/nixos-config-hash"
-    if [[ -d "$FLAKE_DIR/.git" ]]; then
-      HASH="$(${hashFlakeState}/bin/hash-flake-state "$FLAKE_DIR")"
-      echo "$HASH" > "$CACHE_FILE"
     fi
   '';
 

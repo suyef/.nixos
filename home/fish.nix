@@ -9,19 +9,19 @@
       shellAliases = {
         shutdown = "systemctl poweroff";
         reboot = "systemctl reboot";
-	build = "nixos-rebuild switch --flake .#tuna";
+        build = "nh os switch";
       };
     };
     starship = {
       enable = true;
       settings = {
-      aws.symbol = "  ";
+      aws.disabled = true;
       buf.symbol = " ";
       c.symbol = " ";
       cmd_duration = {
         disabled = false;
         format = "took [$duration]($style)";
-        min_time = 1;
+        min_time = 2000;
       };
       conda.symbol = " ";
       crystal.symbol = " ";

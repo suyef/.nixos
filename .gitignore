@@ -1,0 +1,4 @@
+# Build outputs & symlinks
+/result
+/result-*
+**/target/

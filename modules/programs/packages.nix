@@ -1,32 +1,38 @@
 {
   pkgs,
   inputs,
-  lib,
   ...
 }: let
-  rsworktree = pkgs.rustPlatform.buildRustPackage rec {
-    pname = "rsworktree";
-    version = "0.7.1";
-
-    src = pkgs.fetchCrate {
-      inherit pname version;
-      hash = "sha256-tvgvbOlZvg24WoiC4EPgvqaPizNd/Ir68QQpYjWQZgk=";
-    };
-
-    cargoHash = "sha256-PJrl8JghJ69+FbtSVKibiJYFaQQ3PV9+eU7N9nX/TxA=";
-
-    # Tests require git and network access
-    doCheck = false;
-
-    nativeBuildInputs = [pkgs.pkg-config];
-    buildInputs = [pkgs.openssl];
+  horizon-launcher = pkgs.callPackage ../../packages/horizon {};
+in {
+  programs.fish = {
+    enable = true;
+    generateCompletions = false;
   };
 
-  horizon = pkgs.callPackage ../../packages/horizon {src = inputs.horizon;};
-in {
-  programs = {};
-
-  programs.fish.enable = true;
+  # Allow prebuilt dynamic binaries (e.g., Horizon game downloads) to run cleanly on NixOS
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      alsa-lib
+      fontconfig
+      freetype
+      libGL
+      libgcc
+      libx11
+      libxcb
+      libxcursor
+      libxi
+      libxkbcommon
+      libxrandr
+      openssl
+      stdenv.cc.cc
+      udev
+      vulkan-loader
+      wayland
+      zlib
+    ];
+  };
 
   environment.systemPackages = with pkgs; [
     git
@@ -35,7 +41,6 @@ in {
     vis
 
     signal-desktop
-    #nheko
 
     (discord.override {
       withOpenASAR = true;
@@ -72,43 +77,33 @@ in {
     llvm
     gcc
 
-    texliveFull
+    texliveMedium
 
     openrocket
-    # freecad
 
     yazi
 
-    # minecraft in rust, built from source
-    horizon.launcher
-    horizon.game
+    # Horizon (Minecraft in Rust) - prebuilt launcher binary (downloads prebuilt game builds)
+    horizon-launcher
 
-    # the browser
+    # Browsers
     inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
-
     inputs.helium-flake.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     bun
     rustup
-    nodejs # i HATE nodejs!!! 
+    nodejs # i HATE nodejs!!!
     ffmpeg
     uv
-    jdk
-    #python3
+    jdk25
     gh
 
     darktable
 
-    foot
     tmux
     mako
     zathura
     flow-control
     helix
-
-    #bloat
-    jay
-    labwc 
-    sway 
   ];
 }

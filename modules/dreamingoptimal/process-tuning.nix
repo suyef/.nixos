@@ -31,10 +31,6 @@ in {
           type = "Doc-View";
         }
         {
-          name = "gitui";
-          type = "Doc-View";
-        }
-        {
           name = "helium";
           type = "Doc-View";
         }
@@ -43,12 +39,12 @@ in {
           type = "BG_CPUIO";
         }
         {
-          name = "zellij";
+          name = "fish";
           type = "Doc-View";
         }
         {
-          name = "fish";
-          type = "Doc-View";
+          name = "noctalia";
+          type = "LowLatency_RT";
         }
         {
           name = "quickshell";
@@ -64,26 +60,6 @@ in {
         }
         {
           name = "wpa_supplicant";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "nmbd";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "winbindd";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "wb-idmap";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "smbd-cleanupd";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "smbd-notifyd";
           type = "BG_CPUIO";
         }
         {
@@ -103,31 +79,15 @@ in {
           type = "Service";
         }
         {
-          name = "usbmuxd";
-          type = "Service";
-        }
-        {
-          name = "psimon";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "razer-power";
-          type = "BG_CPUIO";
-        }
-        {
-          name = "ci-keyboard-led";
-          type = "Service";
-        }
-        {
-          name = "wl-clip-persist";
-          type = "Service";
-        }
-        {
           name = "determinate-nix";
           type = "BG_CPUIO";
         }
         {
           name = "mount.envfs";
+          type = "Service";
+        }
+        {
+          name = "wl-clip-persist";
           type = "Service";
         }
         {
@@ -163,13 +123,6 @@ in {
         }
         {
           name = "wireplumber";
-          sched = "fifo";
-          rtprio = 68;
-          nice = -20;
-          ioclass = "best-effort";
-        }
-        {
-          name = "easyeffects";
           sched = "fifo";
           rtprio = 68;
           nice = -20;

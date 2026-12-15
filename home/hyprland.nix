@@ -72,7 +72,7 @@ in {
         }
         {
           timeout = 300;
-          on-timeout = "swaylock";
+          on-timeout = "noctalia msg session lock";
         }
         {
           timeout = 330;

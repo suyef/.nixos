@@ -35,11 +35,9 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("APPIMAGELAUNCHER_DISABLE", "1")
 hl.env("OZONE_PLATFORM", "wayland")
---hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("GBM_BACKEND", "nvidia-drm")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+-- Keep Hyprland clients on the AMD iGPU by default so the RTX 4060 stays in D3cold;
+-- use `nvidia-offload <cmd>` when launching dGPU workloads.
 hl.env("__GL_VRR_ALLOWED", "0")
-hl.env("WLR_DRM_NO_ATOMIC", "1")
 hl.env("XCURSOR_THEME", "macOS")
 -- hl.env("AQ_DRM_DEVICES", "/dev/dri/card0:/dev/dri/card1")
 
@@ -58,7 +56,7 @@ hl.config({
 		layout = "dwindle",
 	},
 
-	cursor = { enable_hyprcursor = false, no_hardware_cursors = true },
+	cursor = { enable_hyprcursor = false, no_hardware_cursors = false },
 
 	decoration = {
 		rounding = 5,
@@ -190,7 +188,7 @@ hl.bind(main_mod .. " + O", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(main_mod .. " + X", hl.dsp.exec_cmd(menu))
 hl.bind(main_mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(main_mod .. " + B", hl.dsp.exec_cmd(browser))
-hl.bind(main_mod .. " + SHIFT + CTRL + L", hl.dsp.exec_cmd("swaylock"))
+hl.bind(main_mod .. " + SHIFT + CTRL + L", hl.dsp.exec_cmd("noctalia msg session lock"))
 
 -- Move focus with main_mod + arrow keys
 hl.bind(main_mod .. " + h", hl.dsp.focus({ direction = "left" }))
@@ -329,13 +327,6 @@ hl.window_rule({
 
 	move = "20 monitor_h-120",
 	float = true,
-})
-
-hl.layer_rule({
-	match = {
-		namespace = "vicinae",
-	},
-	rule,
 })
 
 hl.workspace_rule({

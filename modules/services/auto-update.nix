@@ -18,7 +18,6 @@
 
       for user in $(who | awk '{print $1}' | sort -u); do
         uid=$(id -u "$user" 2>/dev/null) || continue
-        # Check if user's D-Bus session bus exists before attempting notification
         if [ -S "/run/user/$uid/bus" ]; then
           sudo -u "$user" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
             ${pkgs.libnotify}/bin/notify-send -u "$urgency" "$title" "$message" 2>/dev/null || true
@@ -35,22 +34,18 @@
       fi
     fi
 
-    # Check if today is Sunday or later in the week (we update on first boot after Sunday)
-    # Day of week: 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-    DAY_OF_WEEK=$(date +%w)
+    cd "$CONFIG_DIR"
+    git config --global --add safe.directory "$CONFIG_DIR" 2>/dev/null || true
 
-    # We want to update on Sunday (0) or any day after if we haven't updated this week yet
-    # Since we already checked if we updated this week, we can proceed
+    # Skip cleanly when offline instead of failing the unit
+    if ! git ls-remote --exit-code origin HEAD >/dev/null 2>&1; then
+      echo "Remote unreachable (offline?). Will retry on next scheduled run."
+      exit 0
+    fi
 
     notify_users "NixOS Auto-Update" "Starting weekly system update..." "low"
     echo "Starting NixOS auto-update for week $CURRENT_WEEK..."
 
-    cd "$CONFIG_DIR"
-
-    # Mark directory as safe for git (running as root on user-owned dir)
-    git config --global --add safe.directory "$CONFIG_DIR" 2>/dev/null || true
-
-    # Fetch and check for remote changes
     echo "Fetching remote..."
     git fetch origin
 
@@ -83,14 +78,13 @@
     echo "Applying configuration for next boot..."
     HOSTNAME=$(${pkgs.hostname}/bin/hostname)
 
-    # Retry logic for nixos-rebuild (handles transient lock issues)
     MAX_RETRIES=3
     RETRY_DELAY=60
     REBUILD_SUCCESS=false
 
     for i in $(seq 1 $MAX_RETRIES); do
       echo "Attempt $i of $MAX_RETRIES..."
-      if /run/current-system/sw/bin/nixos-rebuild boot --flake "$CONFIG_DIR#$HOSTNAME" --accept-flake-config; then
+      if /run/current-system/sw/bin/nixos-rebuild boot --flake "$CONFIG_DIR#$HOSTNAME"; then
         REBUILD_SUCCESS=true
         break
       else
@@ -113,32 +107,30 @@
     fi
   '';
 in {
-  # Run shortly after boot via a timer instead of from multi-user.target, so the
-  # oneshot doesn't hold up graphical.target (and therefore the uwsm/Hyprland login).
   systemd.timers.nixos-auto-update = {
     wantedBy = ["timers.target"];
-    timerConfig.OnBootSec = "1min";
+    timerConfig = {
+      OnCalendar = "weekly";
+      Persistent = true;
+      RandomizedDelaySec = "15min";
+    };
   };
 
-  # NixOS auto-update service (runs on boot, applies weekly updates)
   systemd.services.nixos-auto-update = {
     description = "NixOS Weekly Auto-Update";
-    # Wait for network and ensure system activation is complete
     after = [
       "network-online.target"
-      "nixos-upgrade.service" # Don't conflict with manual upgrades
+      "nixos-upgrade.service"
       "nix-daemon.service"
     ];
     wants = ["network-online.target"];
-    # Conflict with any other nixos-rebuild operations
     conflicts = ["nixos-upgrade.service"];
     path = [
-      pkgs.gitFull
+      pkgs.gitMinimal
       pkgs.sudo-rs
       pkgs.gawk
       pkgs.uutils-coreutils-noprefix
     ];
-    # Don't start/restart/stop after nixos-rebuild, only on boot
     restartIfChanged = false;
     reloadIfChanged = false;
     stopIfChanged = false;
@@ -146,9 +138,7 @@ in {
       Type = "oneshot";
       ExecStart = "${nixos-auto-update}/bin/nixos-auto-update";
       StateDirectory = "nixos-auto-update";
-      # Run as root since we need to apply system configuration
       User = "root";
-      # Give it some time to complete
       TimeoutStartSec = "30min";
     };
   };

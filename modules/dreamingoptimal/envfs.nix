@@ -7,9 +7,8 @@
 in {
   config = lib.mkIf cfg.envfs.enable {
     # Fix FUSE race condition where mount.envfs returns before the kernel
-    # registers the mount, causing systemd to report "Failed to mount /usr/bin"
-    # and the subsequent dep /bin
+    # registers the mount, causing systemd to report "Failed to mount /usr/bin".
+    # Upstream envfs now symlinks /bin -> usr/bin instead of mounting /bin separately.
     fileSystems."/usr/bin".options = ["x-systemd.mount-timeout=10s"];
-    fileSystems."/bin".options = ["x-systemd.mount-timeout=10s"];
   };
 }
