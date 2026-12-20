@@ -1,29 +1,37 @@
-hl.monitor({
-	output = "eDP-1",
-	mode = "3840x2400@60",
-	position = "auto",
-	scale = "2",
-})
-hl.monitor({
-	output = "HDMI-A-1",
-	mode = "1920x1080@120",
-	position = "auto",
-	scale = "1.5",
-	--mirror = "eDP-1",
-})
-
-----------------------
--- Default programs --
-----------------------
-
-local terminal = "alacritty"
-local fileManager = "dolphin"
-local menu = "vicinae open"
+local mod = "SUPER"
+local term = "kitty"
+local menu = "desktop-menu"
 local browser = "helium"
+local configHome = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
 
--------------------------------
----- ENVIRONMENT VARIABLES ----
--------------------------------
+local function app(command)
+    return "systemd-run --user --scope --collect --quiet -- " .. command
+end
+
+-- UWSM waits for the compositor environment before starting user services.
+hl.on("hyprland.start", function()
+    if os.getenv("UWSM_FINALIZE_VARNAMES") then
+        hl.exec_cmd("uwsm finalize HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP")
+    else
+        hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP"
+            .. " && systemctl --user start desktop-shell.service hyprpolkitagent.service hypridle.service cliphist.service wl-clip-persist.service")
+    end
+end)
+
+hl.monitor({
+    output = "eDP-1",
+    mode = "3840x2400@60",
+    position = "auto",
+    scale = "2",
+})
+hl.monitor({
+    output = "HDMI-A-1",
+    mode = "1920x1080@120",
+    position = "auto",
+    scale = "1.5",
+})
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
@@ -39,306 +47,273 @@ hl.env("OZONE_PLATFORM", "wayland")
 -- use `nvidia-offload <cmd>` when launching dGPU workloads.
 hl.env("__GL_VRR_ALLOWED", "0")
 hl.env("XCURSOR_THEME", "macOS")
--- hl.env("AQ_DRM_DEVICES", "/dev/dri/card0:/dev/dri/card1")
 
------------------------
----- LOOK AND FEEL ----
------------------------
+-- Home Manager resolves the screencopy permissions to Nix store paths.
+require(configHome .. "/hypr/permissions.lua")
 
 hl.config({
-	general = {
-		gaps_in = 0,
-		gaps_out = 0,
-		border_size = 1,
-
-		resize_on_border = false,
-		allow_tearing = false,
-		layout = "dwindle",
-	},
-
-	cursor = { enable_hyprcursor = false, no_hardware_cursors = false },
-
-	decoration = {
-		rounding = 5,
-		active_opacity = 1.0,
-		inactive_opacity = 1.0,
-		blur = {
-			enabled = true,
-			size = 8,
-			passes = 2,
-			vibrancy = 0.1696,
-		},
-	},
-	animations = {
-		enabled = true,
-	},
+    general = {
+        gaps_in = 6,
+        gaps_out = { top = 12, right = 12, bottom = 12, left = 12 },
+        border_size = 1,
+        layout = "dwindle",
+        resize_on_border = false,
+        allow_tearing = false,
+    },
+    decoration = {
+        -- The shell's focus ring follows the same radius (Desktop.qml).
+        rounding = 10,
+        rounding_power = 2,
+        dim_inactive = true,
+        dim_strength = 0.22,
+        dim_special = 0,
+        shadow = {
+            enabled = true,
+            range = 18,
+            render_power = 3,
+            offset = { 0, 4 },
+        },
+        blur = { enabled = false },
+    },
+    animations = { enabled = true },
+    dwindle = {
+        preserve_split = true,
+        force_split = 2,
+    },
+    misc = {
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        force_default_wallpaper = 0,
+        -- UWSM also advertises KDE for KWallet.
+        disable_xdg_env_checks = true,
+        vrr = 0,
+        focus_on_activate = true,
+        enable_anr_dialog = false,
+        enable_swallow = true,
+        swallow_regex = "^kitty$",
+    },
+    binds = {
+        workspace_back_and_forth = true,
+    },
+    render = {
+        -- Switching the monitor into HDR for a fullscreen video blanks it for a second
+        -- each way.
+        cm_auto_hdr = 0,
+        -- Off: showing a fullscreen window without compositing flickers on
+        -- the NVIDIA driver.
+        direct_scanout = 0,
+    },
+    cursor = {
+        no_warps = true,
+        enable_hyprcursor = false,
+    },
+    ecosystem = {
+        no_update_news = true,
+        no_donation_nag = true,
+    },
+    layers = {
+        allow_new_top_layers_over_existing_fullscreen = true,
+    },
 })
 
--- Require the generated file by path so Hyprland watches it outside the checkout.
-local config_home = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
-local has_theme, noctalia = pcall(require, config_home .. "/hypr/noctalia.lua")
-if has_theme then
-	noctalia.apply_theme()
+-- The workspace slide must finish before the shell's ring gathers (about a
+-- third of a second), or they part.
+hl.curve("out", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
+hl.curve("in", { type = "bezier", points = { { 0.55, 0 }, { 1, 0.45 } } })
+hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "out" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 2.2, bezier = "out", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.2, bezier = "in", style = "popin 90%" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 1.6, bezier = "out" })
+hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.6, bezier = "out" })
+hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.2, bezier = "in" })
+hl.animation({ leaf = "fadeDim", enabled = true, speed = 2, bezier = "out" })
+hl.animation({ leaf = "border", enabled = false })
+hl.animation({ leaf = "layers", enabled = false })
+hl.animation({ leaf = "fadeLayers", enabled = false })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "out", style = "slidefade 20%" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2, bezier = "out", style = "slidefadevert 12%" })
+
+hl.layer_rule({ name = "folio", match = { namespace = "^folio" }, no_anim = true })
+
+hl.config({
+    input = {
+        kb_layout = "us",
+        repeat_delay = 300,
+        repeat_rate = 50,
+        accel_profile = "flat",
+        sensitivity = 0,
+        follow_mouse = 0,
+        touchpad = { natural_scroll = true },
+    },
+})
+
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.config({
+    master = { new_status = "slave", new_on_top = false },
+    scrolling = {
+        fullscreen_on_one_column = true,
+        column_width = 0.6,
+        follow_min_visible = 1.0,
+        focus_fit_method = 0,
+    },
+})
+
+local function bind(keys, dispatcher, options)
+    hl.bind(keys, dispatcher, options)
+end
+local function exec(keys, command, options)
+    bind(keys, hl.dsp.exec_cmd(command), options)
 end
 
-hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
-hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
-hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
-hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
-hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
-hl.animation({ leaf = "global", enabled = true, speed = 10, bezier = "default" })
-hl.animation({ leaf = "border", enabled = true, speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows", enabled = true, speed = 4.79, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.1, bezier = "easeOutQuint", style = "popin 87%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.49, bezier = "linear", style = "popin 87%" })
-hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.46, bezier = "almostLinear" })
-hl.animation({ leaf = "fade", enabled = true, speed = 3.03, bezier = "quick" })
-hl.animation({ leaf = "layers", enabled = true, speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn", enabled = true, speed = 4, bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 1.5, bezier = "linear", style = "fade" })
-hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 1.94, bezier = "almostLinear", style = "slide" })
-hl.animation({ leaf = "workspacesIn", enabled = true, speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "zoomFactor", enabled = true, speed = 1.4, bezier = "quick" })
-hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 5, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 5, bezier = "almostLinear", style = "fade" })
-
-hl.config({
-	dwindle = {
-		preserve_split = true,
-		force_split = 2,
-	},
-})
-
-hl.config({
-	master = {
-		-- kanye
-		new_status = "slave",
-		new_on_top = false,
-		--	special_scale_factor = 0.95,
-	},
-})
-
-hl.config({
-	scrolling = {
-		fullscreen_on_one_column = true,
-		--explicit_column_widths = "0.5, 0.6, 1.0",
-		column_width = 0.6,
-		follow_min_visible = 1.0,
-		focus_fit_method = 0,
-	},
-})
-
-hl.config({
-	misc = {
-		-- UWSM deliberately advertises Hyprland:KDE for KWallet integration.
-		disable_xdg_env_checks = true,
-		force_default_wallpaper = 1,
-		disable_hyprland_logo = true,
-		focus_on_activate = true,
-		vrr = 0,
-		disable_splash_rendering = true,
-		layers_hog_keyboard_focus = true,
-	},
-})
-
-hl.config({
-	input = {
-		kb_layout = "us",
-		kb_variant = "",
-		kb_model = "",
-		kb_options = "",
-		kb_rules = "",
-
-		repeat_rate = 35,
-		repeat_delay = 200,
-		follow_mouse = 1,
-		sensitivity = 0,
-		touchpad = {
-			natural_scroll = true,
-		},
-	},
-})
-
-hl.gesture({
-	fingers = 3,
-	direction = "horizontal",
-	action = "workspace",
-})
-
----------------------
----- KEYBINDINGS ----
----------------------
-
-local main_mod = "SUPER"
-
-hl.bind(main_mod .. " + SPACE", hl.dsp.exec_cmd(terminal))
-hl.bind("SUPER + SHIFT + F23", hl.dsp.exec_cmd(menu))
-hl.bind(main_mod .. " + Q", hl.dsp.window.close())
-hl.bind(
-	main_mod .. " + SHIFT + M",
-	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
-)
-hl.bind("Print", hl.dsp.exec_cmd("noctalia msg screenshot-region"))
-hl.bind(main_mod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(main_mod .. " + O", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(main_mod .. " + X", hl.dsp.exec_cmd(menu))
-hl.bind(main_mod .. " + P", hl.dsp.window.pseudo())
-hl.bind(main_mod .. " + B", hl.dsp.exec_cmd(browser))
-hl.bind(main_mod .. " + SHIFT + CTRL + L", hl.dsp.exec_cmd("noctalia msg session lock"))
-
--- Move focus with main_mod + arrow keys
-hl.bind(main_mod .. " + h", hl.dsp.focus({ direction = "left" }))
-hl.bind(main_mod .. " + l", hl.dsp.focus({ direction = "right" }))
-hl.bind(main_mod .. " + k", hl.dsp.focus({ direction = "up" }))
-hl.bind(main_mod .. " + j", hl.dsp.focus({ direction = "down" }))
-
--- Move workspaces around
-hl.bind(main_mod .. " + SHIFT + H", hl.dsp.window.swap({ direction = "left" }))
-hl.bind(main_mod .. " + SHIFT + L", hl.dsp.window.swap({ direction = "right" }))
-hl.bind(main_mod .. " + SHIFT + K", hl.dsp.window.swap({ direction = "up" }))
-hl.bind(main_mod .. " + SHIFT + J", hl.dsp.window.swap({ direction = "down" }))
-
-hl.bind(main_mod .. " + F", hl.dsp.window.fullscreen())
-hl.bind(main_mod .. " + SHIFT + I", hl.dsp.layout("togglesplit"))
-
-hl.bind(main_mod .. " + SHIFT + U", hl.dsp.window.move({ workspace = "special" }))
-hl.bind(main_mod .. " + U", hl.dsp.workspace.toggle_special("special"))
-
--- Switch workspaces with main_mod + [0-9]
--- Move active window to a workspace with main_mod + SHIFT + [0-9]
 for i = 1, 10 do
-	local key = i % 10 -- 10 maps to key 0
-	hl.bind(main_mod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-	hl.bind(main_mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+    local key = tostring(i % 10)
+    bind(mod .. " + " .. key, hl.dsp.focus({ workspace = tostring(i) }))
+    bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = tostring(i) }))
 end
 
--- Scroll through existing workspaces with main_mod + scroll
-hl.bind(main_mod .. " + TAB", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(main_mod .. " + SHIFT + TAB", hl.dsp.focus({ workspace = "e-1" }))
+local directions = { h = "left", j = "down", k = "up", l = "right" }
+for key, direction in pairs(directions) do
+    bind(mod .. " + " .. key, hl.dsp.focus({ direction = direction }))
+    bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = direction }))
+end
 
--- Move/resize windows with main_mod + LMB/RMB and dragging
---hl.bind(main_mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
---hl.bind(main_mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+bind(mod .. " + SHIFT + minus", hl.dsp.window.move({ workspace = "special:scratch", follow = false }))
+bind(mod .. " + minus", hl.dsp.workspace.toggle_special("scratch"))
 
-hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
-hl.bind("SUPER + CTRL + L", hl.dsp.window.drag(), { mouse = true })
+bind(mod .. " + b", hl.dsp.layout("preselect r"))
+bind(mod .. " + v", hl.dsp.layout("preselect d"))
+bind(mod .. " + f", hl.dsp.window.fullscreen())
+bind(mod .. " + SHIFT + space", hl.dsp.window.float({ action = "toggle" }))
+exec(mod .. " + CTRL + space", "focus-mode")
+bind(mod .. " + c", hl.dsp.window.center())
+bind(mod .. " + q", hl.dsp.window.close())
 
-hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
-hl.bind("SUPER + ALT + L", hl.dsp.window.resize(), { mouse = true })
+bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Laptop multimedia keys for volume and LCD brightness
-hl.bind(
-	"XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
-	{ locked = true, repeating = true }
-)
-hl.bind(
-	"XF86AudioLowerVolume",
-	hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
-	{ locked = true, repeating = true }
-)
-hl.bind(
-	"XF86AudioMute",
-	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
-	{ locked = true, repeating = true }
-)
-hl.bind(
-	"XF86AudioMicMute",
-	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
-	{ locked = true, repeating = true }
-)
-hl.bind(
-	"XF86MonBrightnessUp",
-	hl.dsp.exec_cmd("sudo brightnessctl -e4 -n2 set 5%+"),
-	{ locked = true, repeating = true }
-)
-hl.bind(
-	"XF86MonBrightnessDown",
-	hl.dsp.exec_cmd("sudo brightnessctl -e4 -n2 set 5%-"),
-	{ locked = true, repeating = true }
-)
+hl.define_submap("resize", function()
+    local steps = { h = { -10, 0 }, j = { 0, 10 }, k = { 0, -10 }, l = { 10, 0 } }
+    for key, step in pairs(steps) do
+        bind(key, hl.dsp.window.resize({ x = step[1], y = step[2], relative = true }), { repeating = true })
+        bind("SHIFT + " .. key, hl.dsp.window.resize({ x = step[1] / 5, y = step[2] / 5, relative = true }), { repeating = true })
+    end
+    bind("Return", hl.dsp.submap("reset"))
+    bind("Escape", hl.dsp.submap("reset"))
+    bind(mod .. " + r", hl.dsp.submap("reset"))
+end)
+bind(mod .. " + r", hl.dsp.submap("resize"))
 
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
-hl.bind("XF86WLAN", hl.dsp.exec_cmd("nmcli radio wifi toggle"), { locked = true })
-hl.bind("XF86Refresh", hl.dsp.exec_cmd("xdotool key F5"), { locked = true })
+exec("ALT + SHIFT + h", "wtype -M alt -M shift -k Left -m shift -m alt")
+exec("ALT + SHIFT + j", "wtype -M ctrl -k Tab -m ctrl")
+exec("ALT + SHIFT + k", "wtype -M ctrl -M shift -k Tab -m shift -m ctrl")
+exec("ALT + SHIFT + l", "wtype -M alt -M shift -k Right -m shift -m alt")
 
--- Requires playerctl
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+exec(mod .. " + Return", app(term))
+exec(mod .. " + space", menu)
+exec(mod .. " + SHIFT + f", app(browser))
+exec(mod .. " + x", "vicinae open")
+exec(mod .. " + SHIFT + F23", "vicinae open")
+exec(mod .. " + e", app("dolphin"))
+exec(mod .. " + SHIFT + CTRL + l", "desktop-menu lock")
+bind(mod .. " + o", hl.dsp.window.float({ action = "toggle" }))
+bind(mod .. " + SHIFT + i", hl.dsp.layout("togglesplit"))
+bind(mod .. " + u", hl.dsp.workspace.toggle_special("scratch"))
+bind(mod .. " + SHIFT + u", hl.dsp.window.move({ workspace = "special:scratch" }))
+bind(mod .. " + CTRL + p", hl.dsp.window.pseudo())
+bind(mod .. " + SHIFT + Tab", hl.dsp.focus({ workspace = "e-1" }))
+bind(mod .. " + ALT + Tab", hl.dsp.focus({ workspace = "e+1" }))
+exec(mod .. " + SHIFT + v", "desktop-menu clipboard")
+exec(mod .. " + Tab", "desktop-menu launcher")
+exec(mod .. " + grave", "desktop-menu view next")
+exec(mod .. " + SHIFT + grave", "desktop-menu view prev")
+exec(mod .. " + slash", "desktop-menu keys")
+exec(mod .. " + SHIFT + b", "desktop-menu ring")
+exec(mod .. " + t", "scheme next")
+exec(mod .. " + SHIFT + t", "desktop-menu colour")
 
---------------------------------
----- WINDOWS AND WORKSPACES ----
---------------------------------
+exec("Print", "region-shot")
+exec(mod .. " + s", "region-shot")
+exec(mod .. " + SHIFT + s", "region-shot annotate")
+exec(mod .. " + p", "hyprpicker --autocopy --format=hex")
 
--- Define layouts
+exec(mod .. " + Escape", "desktop-menu lock")
+local leave = [[sh -c '[ "$(hyprland-dialog --title Hyprland --text "Leave the session?" --buttons "Leave;Stay")" = Leave ] && (uwsm stop || hyprctl dispatch "hl.dsp.exit()")']]
+exec(mod .. " + SHIFT + e", leave)
+exec(mod .. " + SHIFT + m", leave)
+
+bind(mod .. " + SHIFT + c", hl.dsp.reload_config())
+
+exec("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", { locked = true, repeating = true })
+exec("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", { locked = true, repeating = true })
+exec("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", { locked = true })
+exec("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", { locked = true })
+exec("XF86AudioPlay", "playerctl play-pause", { locked = true })
+exec("XF86AudioNext", "playerctl next", { locked = true })
+exec("XF86AudioPrev", "playerctl previous", { locked = true })
+exec("XF86AudioStop", "playerctl stop", { locked = true })
+exec("XF86MonBrightnessUp", "brightness up", { locked = true, repeating = true })
+exec("XF86MonBrightnessDown", "brightness down", { locked = true, repeating = true })
+exec(mod .. " + bracketright", "brightness up", { repeating = true })
+exec(mod .. " + bracketleft", "brightness down", { repeating = true })
+
+exec("XF86AudioPause", "playerctl play-pause", { locked = true })
+exec("XF86WLAN", [[sh -c 'if [ "$(nmcli radio wifi)" = enabled ]; then nmcli radio wifi off; else nmcli radio wifi on; fi']], { locked = true })
+exec("XF86Refresh", "wtype -k F5")
+
 local layouts = { "dwindle", "master", "scrolling" }
-local current_layout_index = 1
+local layout = 1
+bind(mod .. " + CTRL + Tab", function()
+    layout = layout % #layouts + 1
+    hl.config({ general = { layout = layouts[layout] } })
+    hl.exec_cmd("notify-send 'Layout: " .. layouts[layout] .. "'")
+end)
 
--- Cycle function
-local function cycle_layouts()
-	current_layout_index = (current_layout_index % #layouts) + 1
-	local new_layout = layouts[current_layout_index]
-
-	-- Update the global layout setting
-	hl.config({
-		general = {
-			layout = new_layout,
-		},
-	})
-
-	-- wip notification
-	hl.exec_cmd("notify-send 'Layout: " .. new_layout .. "'")
+local floating = {
+    { class = "^pavucontrol$" },
+    { class = "^blueman-manager$" },
+    { modal = true },
+    { class = "^com\\.gabm\\.satty$" },
+    { class = "^hyprland-dialog$" },
+    { class = "^file-chooser$" },
+}
+for i, match in ipairs(floating) do
+    hl.window_rule({ name = "float-" .. i, match = match, float = true })
 end
-hl.bind(main_mod .. "+ CTRL + TAB", cycle_layouts)
+hl.window_rule({ name = "file-chooser", match = { class = "^file-chooser$" }, size = "1400 800", center = true })
+hl.window_rule({ name = "localsend", match = { class = "^LocalSend$" }, float = true, size = "800 600" })
+hl.window_rule({ name = "scrcpy", match = { class = "^scrcpy$" }, float = true, move = "monitor_w-window_w-48 72" })
+
+hl.window_rule({ name = "idle", match = { class = ".*" }, idle_inhibit = "fullscreen" })
+
+hl.window_rule({ name = "steam-games", match = { class = "^steam_app_.*" }, immediate = true })
+hl.window_rule({ name = "games", match = { content = "game" }, immediate = true })
+hl.window_rule({ name = "osu", match = { class = "^osu!$" }, immediate = true })
+
+hl.window_rule({ name = "no-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+
 hl.window_rule({
-	-- Ignore maximize requests from all apps. You'll probably like this.
-	name = "suppress-maximize-events",
-	match = { class = ".*" },
+    -- Fix some dragging issues with XWayland
+    name = "fix-xwayland-drags",
+    match = {
+        class = "^$",
+        title = "^$",
+        xwayland = true,
+        float = true,
+        fullscreen = false,
+        pin = false,
+    },
 
-	suppress_event = "maximize",
-})
-
-hl.window_rule({
-	-- Fix some dragging issues with XWayland
-	name = "fix-xwayland-drags",
-	match = {
-		class = "^$",
-		title = "^$",
-		xwayland = true,
-		float = true,
-		fullscreen = false,
-		pin = false,
-	},
-
-	no_focus = true,
+    no_focus = true,
 })
 
 -- Hyprland-run windowrule
 hl.window_rule({
-	name = "move-hyprland-run",
-	match = { class = "hyprland-run" },
+    name = "move-hyprland-run",
+    match = { class = "hyprland-run" },
 
-	move = "20 monitor_h-120",
-	float = true,
+    move = "20 monitor_h-120",
+    float = true,
 })
 
-hl.workspace_rule({
-	workspace = "w[tv1]",
-	gaps_out = 0,
-	gaps_in = 0,
-	border_size = 0,
-})
-
-hl.workspace_rule({
-	workspace = "f[1]",
-	gaps_out = 0,
-	gaps_in = 0,
-	border_size = 0,
-})
+require(configHome .. "/hypr/theme.lua")
+pcall(require, configHome .. "/hypr/face.lua")

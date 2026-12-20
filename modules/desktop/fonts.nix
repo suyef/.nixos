@@ -41,6 +41,9 @@
       };
     })
 
+    adwaita-fonts
+    fantasque-sans-mono
+    noto-fonts
     noto-fonts-color-emoji
     tamzen
     cantarell-fonts

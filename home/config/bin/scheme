@@ -1,0 +1,92 @@
+#!/usr/bin/env sh
+set -eu
+
+here=${XDG_CONFIG_HOME:-"$HOME/.config"}/dotfiles
+schemes=$here/schemes
+
+usage() {
+    printf '%s\n' 'usage: scheme [NAME|next|prev|list]' \
+        '  with no argument, says which scheme is worn' >&2
+    exit 2
+}
+
+names() {
+    for folder in "$schemes"/*/; do
+        basename "$folder"
+    done
+}
+
+worn() {
+    basename "$(readlink "$here/current")"
+}
+
+beside() {
+    names | awk -v worn="$(worn)" -v step="$1" '
+        { all[NR] = $0; if ($0 == worn) at = NR }
+        END { at = at ? at : 1; print all[(at - 1 + step + NR) % NR + 1] }'
+}
+
+apply_gtk() {
+    if [ "$mode" = dark ]; then theme=adw-gtk3-dark; else theme=adw-gtk3; fi
+    gsettings set org.gnome.desktop.interface gtk-theme "$theme" || true
+    gsettings set org.gnome.desktop.interface color-scheme "prefer-$mode" || true
+    gsettings set org.gnome.desktop.interface icon-theme Papirus || true
+    gsettings set org.gnome.desktop.interface icon-theme Folio || true
+}
+
+case ${1:-} in
+    --gtk) mode=$(cat "$here/current/mode"); apply_gtk; exit 0 ;;
+    "") worn; exit 0 ;;
+    list)
+        names | while IFS= read -r name; do
+            if [ "$name" = "$(worn)" ]; then
+                printf '* %s (%s)\n' "$name" "$(cat "$schemes/$name/mode")"
+            else
+                printf '  %s (%s)\n' "$name" "$(cat "$schemes/$name/mode")"
+            fi
+        done
+        exit 0
+        ;;
+    next) name=$(beside 1) ;;
+    prev) name=$(beside -1) ;;
+    -h | --help) usage ;;
+    -*) usage ;;
+    *) name=$1 ;;
+esac
+
+case $name in
+    */* | . | ..) usage ;;
+esac
+if [ ! -f "$schemes/$name/mode" ]; then
+    printf 'there is no scheme named %s; there are: %s\n' "$name" "$(names | tr '\n' ' ')" >&2
+    exit 1
+fi
+mode=$(cat "$schemes/$name/mode")
+was=$(cat "$here/current/mode" 2>/dev/null || true)
+
+ln -sfnT "schemes/$name" "$here/current"
+
+pkill -USR1 -x 'kitty|\.kitty-wrapped' 2>/dev/null || true
+pkill -USR1 -x hx 2>/dev/null || true
+if command -v fish >/dev/null 2>&1; then
+    # shellcheck disable=SC2016 # $argv is fish's, not this shell's.
+    fish -c 'set -U dotfiles_scheme $argv[1]' "$name" || true
+fi
+if tmux has-session 2>/dev/null; then
+    tmux source-file "${XDG_CONFIG_HOME:-"$HOME/.config"}/tmux/tmux.conf" || true
+fi
+
+if ! quickshell ipc -c folio call shell scheme "$name"; then
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        hyprctl -q reload config-only || true
+    fi
+fi
+
+# Reload cached tray icons when switching between light and dark palettes.
+if [ "$mode" != "$was" ]; then
+    systemctl --user try-restart desktop-shell.service || true
+else
+    apply_gtk
+fi
+
+printf 'wearing %s\n' "$name"

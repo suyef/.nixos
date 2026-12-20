@@ -1,4 +1,10 @@
 {pkgs, ...}: {
+  # Folio authenticates through the same PAM service as its fallback locker.
+  security.pam.services.swaylock = {};
+  hardware.bluetooth.enable = true;
+  hardware.i2c.enable = true; # ddcutil on displays without a backlight device
+  services.upower.enable = true;
+
   # System-wide MIME associations to ensure consistency with portal usage
   xdg.mime = {
     enable = true;
@@ -21,7 +27,7 @@
           "gtk"
           "kde"
         ];
-        "org.freedesktop.impl.portal.FileChooser" = "kde";
+        "org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" "kde" ];
         "org.freedesktop.impl.portal.OpenURI" = "kde";
       };
       plasma = {
@@ -35,6 +41,7 @@
     };
 
     extraPortals = with pkgs; [
+      xdg-desktop-portal-termfilechooser
       xdg-desktop-portal-gtk
       kdePackages.xdg-desktop-portal-kde
       kdePackages.kwallet

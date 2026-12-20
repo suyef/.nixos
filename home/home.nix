@@ -2,6 +2,7 @@
   imports = [
     ./nixvim/nvim.nix
     ./fish.nix
+    ./folio.nix
     ./hyprland.nix
     ./vicinae.nix
     ./noctalia.nix
@@ -91,21 +92,27 @@
   };
 
   programs.git = {
+    lfs.enable = true;
     enable = true;
     settings = {
       user = {
         name = "suyef";
         email = "yusefray@proton.me";
       };
-      extraConfig = {
-        init.defaultBranch = "main";
-        safe.directory = "/home/suyef/.nixos";
+      init.defaultBranch = "main";
+      safe.directory = "/home/suyef/.nixos";
+      alias = {
+        dft = "-c diff.external=difft diff";
+        dlog = "-c diff.external=difft log -p --ext-diff";
+        dshow = "-c diff.external=difft show --ext-diff";
       };
+      apply.whitespace = "fix";
+      push.autoSetupRemote = true;
     };
   };
 
   home.sessionVariables = {
-    TERMINAL = "alacritty";
+    TERMINAL = "kitty";
     EDITOR = "nvim";
     VISUAL = "nvim";
   };

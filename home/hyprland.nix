@@ -1,13 +1,22 @@
-{ pkgs, lib, config, ... }:
-let
-  linkHypr = name: config.lib.file.mkOutOfStoreSymlink
-    "${config.home.homeDirectory}/.nixos/home/config/hypr/${name}";
-in {
-  # Link the checkout files individually so hypridle and Noctalia can write
-  # their own files alongside them.
-  xdg.configFile."hypr/hyprland.lua".source = linkHypr "hyprland.lua";
-  xdg.configFile."hypr/hl.meta.lua".source = linkHypr "hl.meta.lua";
-  xdg.configFile."hypr/.luarc.json".source = linkHypr ".luarc.json";
+{ pkgs, lib, config, ... }: {
+  # Link individual files so Hypridle and Folio can add their own files.
+  xdg.configFile."hypr/hyprland.lua".source = ./config/hypr/hyprland.lua;
+  xdg.configFile."hypr/hl.meta.lua".source = ./config/hypr/hl.meta.lua;
+  xdg.configFile."hypr/.luarc.json".source = ./config/hypr/.luarc.json;
+
+  xdg.configFile."hypr/permissions.lua".text = ''
+    hl.config({ ecosystem = { enforce_permissions = true } })
+    for _, binary in ipairs({
+        "${lib.getExe pkgs.grim}",
+        "${lib.getExe pkgs.hyprpicker}",
+        "${lib.getExe' pkgs.wf-recorder "wf-recorder"}",
+        "${pkgs.xdg-desktop-portal-hyprland}/libexec/.xdg-desktop-portal-hyprland-wrapped",
+    }) do
+        local pattern = binary:gsub("([.+])", "[%1]")
+        hl.permission({ binary = "^" .. pattern .. "$", type = "screencopy", mode = "allow" })
+    end
+    hl.permission({ binary = ".*", type = "plugin", mode = "deny" })
+  '';
 
   # hint electron apps to use wayland
   home.sessionVariables.NIXOS_OZONE_WL = "1";
@@ -39,30 +48,17 @@ in {
     ConditionEnvironment=!XDG_SESSION_DESKTOP=Hyprland
   '';
 
-#disable these to make room for noctalia
-
- # services.awww.enable = true;
- # programs.swaylock.enable = true;
-
- # services.mako.enable = true;
-
- # programs.waybar = {
- #   enable = true;
- #   systemd = {
- #     enable = true;
- #     target = "hyprland-session.target";
- #   };
- # };
-  
-
+  # UWSM advertises KDE and starts its agent. Plain Hyprland needs its own.
+  services.hyprpolkitagent.enable = true;
+  systemd.user.services.hyprpolkitagent.Unit.ConditionEnvironment = "XDG_CURRENT_DESKTOP=Hyprland";
 
   services.hypridle = {
     enable = true;
     settings = {
       general = {
-        lock_cmd = "noctalia msg session lock";
-        before_sleep_cmd = "noctalia msg session lock";
-        after_sleep_cmd = "hyprctl dispatch dpms on";
+        lock_cmd = "desktop-menu lock";
+        before_sleep_cmd = "desktop-menu lock";
+        after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
       };
       listener = [
         {
@@ -72,27 +68,22 @@ in {
         }
         {
           timeout = 300;
-          on-timeout = "noctalia msg session lock";
+          on-timeout = "desktop-menu lock";
         }
         {
           timeout = 330;
-          on-timeout = "hyprctl dispatch dpms off";
-          on-resume = "hyprctl dispatch dpms on && brightnessctl -r";
+          on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
+          on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })' && brightnessctl -r";
         }
         {
           timeout = 480;
-            on-timeout = "systemctl suspend";
+          on-timeout = "systemctl suspend";
         }
       ];
     };
   };
-  systemd.user.services.hypridle = {
-    Unit = {
-      PartOf = lib.mkForce ["hyprland-session.target"];
-      After = lib.mkForce ["hyprland-session.target"];
-    };
-    Install.WantedBy = lib.mkForce ["hyprland-session.target"];
-  };
+  systemd.user.services.hypridle.Unit.ConditionEnvironment = lib.mkForce "HYPRLAND_INSTANCE_SIGNATURE";
+
   # UWSM and Plasma both start graphical-session.target. Use KDE's own unit
   # so the PAM handoff runs once even when Plasma pulls it in as well.
   xdg.configFile."systemd/user/graphical-session.target.wants/plasma-kwallet-pam.service".source =
@@ -113,11 +104,12 @@ in {
   systemd.user.services.wl-clip-persist = {
     Unit = {
       Description = "Persistent clipboard for Wayland";
-      PartOf = ["hyprland-session.target"];
-      After = ["hyprland-session.target"];
+      ConditionEnvironment = "HYPRLAND_INSTANCE_SIGNATURE";
+      PartOf = ["graphical-session.target"];
+      After = ["graphical-session.target"];
     };
     Install = {
-      WantedBy = ["hyprland-session.target"];
+      WantedBy = ["graphical-session.target"];
     };
     Service = {
       ExecStart = "${pkgs.wl-clip-persist}/bin/wl-clip-persist --clipboard regular";

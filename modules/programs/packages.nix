@@ -98,7 +98,16 @@ in {
     jdk25
     gh
 
-    darktable
+    # not adobe
+    photocraft
+    filmcraft 
+    effectcraft
+    lightcraft 
+    pdfcraft
+    soundcraft
+    gridcraft
+    wordcraft
+
 
     tmux
     mako

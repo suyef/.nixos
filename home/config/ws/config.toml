@@ -1,0 +1,14 @@
+[workspace]
+root = "~/Projects"
+max_depth = 4
+ignore = ["node_modules", "target", "vendor"]
+
+[[session.windows]]
+index = 1
+name = "editor"
+command = 'fish -C "nvim ."'
+
+[[session.windows]]
+index = 9
+name = "files"
+command = "file-manager"

@@ -22,7 +22,7 @@
 
     colorschemes.base16 = {
       enable = true;
-      colorscheme = lib.mkForce "gruvbox-material-dark-hard";
+      colorscheme = lib.mkForce "horizon-dark";
     };
 
     dependencies = {
@@ -529,6 +529,6 @@
         };
       };
     };
-    extraConfigLuaPost = ''vim.cmd [[ colorscheme base16-gruvbox-material-dark-hard ]]'';
+    extraConfigLuaPost = ''vim.cmd [[ colorscheme base16-rose-pine ]]'';
   };
 }

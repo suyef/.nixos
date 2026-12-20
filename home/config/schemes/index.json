@@ -1,0 +1,72 @@
+[
+  {
+    "name": "dawn",
+    "title": "Ros\u00e9 Pine Dawn",
+    "mode": "light"
+  },
+  {
+    "name": "everforest",
+    "title": "Everforest",
+    "mode": "dark"
+  },
+  {
+    "name": "flatwhite",
+    "title": "Flatwhite",
+    "mode": "light"
+  },
+  {
+    "name": "gruvbox",
+    "title": "Gruvbox",
+    "mode": "dark"
+  },
+  {
+    "name": "kanagawa",
+    "title": "Kanagawa",
+    "mode": "dark"
+  },
+  {
+    "name": "latte",
+    "title": "Catppuccin Latte",
+    "mode": "light"
+  },
+  {
+    "name": "longblack",
+    "title": "Long Black",
+    "mode": "dark"
+  },
+  {
+    "name": "mocha",
+    "title": "Catppuccin Mocha",
+    "mode": "dark"
+  },
+  {
+    "name": "mono",
+    "title": "Mono",
+    "mode": "dark"
+  },
+  {
+    "name": "operandi",
+    "title": "Modus Operandi Tinted",
+    "mode": "light"
+  },
+  {
+    "name": "paper",
+    "title": "Paper",
+    "mode": "light"
+  },
+  {
+    "name": "rosepine",
+    "title": "Ros\u00e9 Pine",
+    "mode": "dark"
+  },
+  {
+    "name": "tokyonight",
+    "title": "Tokyo Night",
+    "mode": "dark"
+  },
+  {
+    "name": "vivendi",
+    "title": "Modus Vivendi Tinted",
+    "mode": "dark"
+  }
+]

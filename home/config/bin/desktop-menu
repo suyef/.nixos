@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+set -eu
+
+action=${1:-launcher}
+case $action in
+    launcher | clipboard | close | keys | lock | ring) ;;
+    view) exec quickshell ipc -c folio call shell view "${2:-next}" ;;
+    face) exec quickshell ipc -c folio call shell face "${2:-next}" ;;
+    colour) exec quickshell ipc -c folio call shell colour "${2:-toggle}" ;;
+    serve) exec quickshell -c folio --no-duplicate ;;
+    *)
+        printf '%s\n' 'usage: desktop-menu [launcher|clipboard|keys|lock|close|ring|view [next|prev|NAME]|face [next|NAME]|colour [on|off]|serve]' >&2
+        exit 2
+        ;;
+esac
+if [ "$action" = lock ]; then
+    if ! reply=$(quickshell ipc -c folio call shell lock 2>&1) || [ -n "$reply" ]; then
+        exec "${XDG_CONFIG_HOME:-"$HOME/.config"}/dotfiles/lock"
+    fi
+    exit 0
+fi
+exec quickshell ipc -c folio call shell "$action"

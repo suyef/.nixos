@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+geometry=$(slurp) || exit 0
+folder="$HOME/Pictures/Screenshots"
+mkdir -p "$folder"
+if [[ ${1:-} == annotate ]]; then
+    grim -g "$geometry" - | satty --filename -
+else
+    grim -g "$geometry" "$folder/$(date +%Y%m%d_%H%M%S).png"
+fi

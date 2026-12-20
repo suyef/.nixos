@@ -1,18 +1,30 @@
 { pkgs, lib, config, ... }: {
+  xdg.configFile."fish/functions" = {
+    source = ./config/fish/functions;
+    recursive = true;
+  };
+
   programs = {
     fish = {
       enable = true;
       generateCompletions = false;
-      interactiveShellInit = ''
+      plugins = map (name: { inherit name; src = pkgs.fishPlugins.${name}.src; })
+        [ "done" "sponge" "fzf-fish" "nvm" ];
+      interactiveShellInit = lib.mkAfter ''
         set fish_greeting
+        source ${./config/fish/interactive.fish}
       '';
       shellAliases = {
         shutdown = "systemctl poweroff";
         reboot = "systemctl reboot";
         build = "nh os switch";
+        ll = "eza -la --git";
+        tree = "eza --tree";
       };
     };
     starship = {
+      # Keep Starship available while using Folio's mode-aware prompt.
+      enableFishIntegration = false;
       enable = true;
       settings = {
       aws.disabled = true;
@@ -102,7 +114,7 @@
     };
     fzf = {
       enable = true;
-      enableFishIntegration = true;
+      enableFishIntegration = false; # fzf.fish provides the bindings.
     };
     ripgrep = {
       enable = true;
