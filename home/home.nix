@@ -85,11 +85,6 @@ in {
     recursive = true;
   };
 
-  home.file."./.config/noctalia" = {
-    source = ./config/noctalia;
-    recursive = true;
-  };
-
   home.packages = with pkgs; [
     git-spice
     vibeCommit
