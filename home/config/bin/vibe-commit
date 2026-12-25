@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODEL="${VIBE_AGY_MODEL:-gemini-helium-low}"
+COMMIT_ADDITIONAL_INFO="$*"
+
+if [ -z "$(git diff --cached --name-only)" ]; then
+  if [ -z "$(git status --porcelain)" ]; then
+    echo "No changes to commit"
+    exit 0
+  fi
+  echo "No staged changes. Stage files first (e.g. git add ...) before running vibe-commit." >&2
+  exit 1
+fi
+
+CONTEXT=$(git log --oneline -n 10 2>/dev/null || true)
+STAGED_FILES=$(git diff --cached --name-only)
+STAGED_STAT=$(git diff --cached --stat)
+
+ADDITIONAL_DEV_CONTEXT=""
+if [ -n "$COMMIT_ADDITIONAL_INFO" ]; then
+  ADDITIONAL_DEV_CONTEXT="Developer notes: $COMMIT_ADDITIONAL_INFO"
+fi
+
+PROMPT=$(cat <<EOF
+Inspect the currently staged git changes and commit them with \`git commit -s -m ...\` (keep the \`-s\` signoff).
+
+Staged files:
+$STAGED_FILES
+
+Diff stat:
+$STAGED_STAT
+
+Recent commit history (match this style):
+$CONTEXT
+
+$ADDITIONAL_DEV_CONTEXT
+
+Do not stage additional unstaged files or push. Only run \`git diff --cached\` if needed to write an accurate, concise commit message, then commit the staged changes.
+EOF
+)
+
+agy -p "$PROMPT" --model "$MODEL" --mode auto --disable-slash-commands

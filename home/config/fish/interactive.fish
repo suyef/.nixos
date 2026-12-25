@@ -1,4 +1,4 @@
-fish_add_path -g ~/.local/bin ~/.cargo/bin
+fish_add_path -g ~/.local/bin ~/.cargo/bin ~/.bun/bin
 
 function __scheme_colours --on-variable dotfiles_scheme
     set -l file ~/.config/dotfiles/current/fish
@@ -12,7 +12,7 @@ set fish_cursor_insert block
 fish_vi_key_bindings
 
 abbr -a g git
-abbr -a gs 'git status --short --branch'
+abbr -a gst 'git status --short --branch'
 abbr -a gd 'git diff'
 abbr -a gds 'git diff --staged'
 abbr -a ga 'git add'

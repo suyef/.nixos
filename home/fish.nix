@@ -21,6 +21,20 @@
         ll = "eza -la --git";
         tree = "eza --tree";
       };
+      completions = {
+        vibe-merge = ''
+          function __vibe_merge_worktrees
+            set -l root (git rev-parse --show-toplevel 2>/dev/null); or return
+            git worktree list --porcelain 2>/dev/null | awk -v root="$root" '
+              /^worktree / { path = substr($0, 10); branch = "" }
+              /^branch refs\/heads\// { branch = substr($0, 19) }
+              /^$/ { if (path != "" && path != root && branch != "") print branch; path = ""; branch = "" }
+              END { if (path != "" && path != root && branch != "") print branch }
+            '
+          end
+          complete -c vibe-merge -f -a "(__vibe_merge_worktrees)"
+        '';
+      };
     };
     starship = {
       # Keep Starship available while using Folio's mode-aware prompt.

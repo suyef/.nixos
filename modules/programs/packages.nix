@@ -3,8 +3,30 @@
   inputs,
   ...
 }: let
+  system = pkgs.stdenv.hostPlatform.system;
+  llmAgents = inputs.llm-agents.packages.${system};
+  heliumPkg = inputs.helium-flake.packages.${system}.default;
+  t3code = llmAgents.t3code.override {
+    providerPackages = with llmAgents; [claude-code codex opencode2];
+  };
+  # Upstream wrapper hard-sets AGENT_BROWSER_EXECUTABLE_PATH to chromium, so wrap the inner binary.
+  agentBrowser = pkgs.runCommand "agent-browser-helium" {nativeBuildInputs = [pkgs.makeBinaryWrapper];} ''
+    makeWrapper ${llmAgents.agent-browser}/bin/.agent-browser-wrapped $out/bin/agent-browser \
+      --set AGENT_BROWSER_EXECUTABLE_PATH ${heliumPkg}/bin/helium
+  '';
   horizon-launcher = pkgs.callPackage ../../packages/horizon {};
+  rustToolchain = pkgs.rust-bin.stable.latest.default.override {
+    extensions = [
+      "rust-src"
+      "rust-analyzer"
+    ];
+    targets = [
+      "wasm32-unknown-unknown"
+    ];
+  };
 in {
+  nixpkgs.overlays = [inputs.rust-overlay.overlays.default];
+
   programs.fish = {
     enable = true;
     generateCompletions = false;
@@ -42,9 +64,7 @@ in {
 
     signal-desktop
 
-    (discord.override {
-      withOpenASAR = true;
-    })
+    inputs.nixcord.packages.${pkgs.stdenv.hostPlatform.system}.discord-phoenix-stable-patched
 
     sops
     tor-browser
@@ -66,10 +86,17 @@ in {
 
     zed-editor
 
-    codex
-    claude-code
+    agentBrowser
+    llmAgents.agent-desktop
+    llmAgents.codex
+    llmAgents.claude-code
+    llmAgents.opencode2
     antigravity-cli
-    inputs.codex-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
+    antigravity-acp
+    inputs.codex-desktop.packages.${system}.default
+
+    t3code
+    t3code.desktop
     herdr
     herdr-core
 
@@ -91,12 +118,14 @@ in {
     inputs.helium-flake.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     bun
-    rustup
+    rustToolchain
     nodejs # i HATE nodejs!!!
     ffmpeg
     uv
     jdk25
     gh
+    
+    dioxus-cli
 
     # not adobe
     photocraft

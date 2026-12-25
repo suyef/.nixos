@@ -9,6 +9,7 @@
       "https://cache.lantian.pub/lantian?priority=42"
       "https://vicinae.cachix.org?priority=44"
       "https://noctalia.cachix.org?priority=45"
+      "https://cache.numtide.com?priority=46"
     ];
     extra-trusted-public-keys = [
       "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
@@ -17,6 +18,7 @@
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+      "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
     ];
   };
 
@@ -57,6 +59,33 @@
     helium-flake = {
       url = "github:oxcl/nix-flake-helium-browser";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nixcord = {
+      url = "github:4evy/nixcord";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-packages.follows = "nixpkgs";
+    };
+    # No nixpkgs follows so the Numtide binary cache hits.
+    llm-agents.url = "github:numtide/llm-agents.nix";
+    agent-skills = {
+      url = "github:Dreaming-Codes/agent-skills-nix/custom";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    cursor-plugins = {
+      url = "github:cursor/plugins";
+      flake = false;
+    };
+    anthropic-skills = {
+      url = "github:anthropics/skills";
+      flake = false;
+    };
+    rea-skills = {
+      url = "github:smartworldarafath/REA_Skill";
+      flake = false;
     };
   };
 

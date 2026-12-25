@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODEL="${VIBE_AGY_MODEL:-gemini-helium-low}"
+TARGET="${1:-}"
+
+if [ -z "$TARGET" ]; then
+  echo "Usage: $(basename "$0") <branch-or-worktree-name>" >&2
+  exit 1
+fi
+
+WT_PATH=""
+WT_BRANCH=""
+cur_path=""
+cur_branch=""
+
+while IFS= read -r line; do
+  case "$line" in
+    "worktree "*)
+      cur_path="${line#worktree }"
+      cur_branch=""
+      ;;
+    "branch refs/heads/"*)
+      cur_branch="${line#branch refs/heads/}"
+      ;;
+    "")
+      if [ -n "$cur_path" ] && { [ "$cur_branch" = "$TARGET" ] || [ "$(basename "$cur_path")" = "$TARGET" ] || [ "$cur_path" = "$TARGET" ]; }; then
+        WT_PATH="$cur_path"
+        WT_BRANCH="${cur_branch:-$TARGET}"
+        break
+      fi
+      cur_path=""
+      cur_branch=""
+      ;;
+  esac
+done < <(git worktree list --porcelain; echo)
+
+if [ -z "$WT_PATH" ] || [ ! -d "$WT_PATH" ]; then
+  echo "Error: No git worktree matching '$TARGET'" >&2
+  exit 2
+fi
+
+MAIN_ROOT="$(git rev-parse --show-toplevel)"
+if [ "$WT_PATH" = "$MAIN_ROOT" ]; then
+  echo "Error: Refusing to merge/remove the current worktree ($WT_PATH)" >&2
+  exit 2
+fi
+
+if [ -n "$(git -C "$WT_PATH" status --porcelain)" ]; then
+  echo "Uncommitted changes detected in $WT_PATH. Committing via vibe-commit..."
+  (
+    cd "$WT_PATH"
+    git add -A
+    vibe-commit "WIP changes from worktree $WT_BRANCH"
+  )
+fi
+
+PROMPT=$(cat <<EOF
+Merge branch \`$WT_BRANCH\` into the current branch in \`$MAIN_ROOT\`.
+- If there are uncommitted local changes in the current worktree, stash them first, perform the merge, and pop the stash back without committing unrelated local changes.
+- Resolve any merge conflicts cleanly.
+- After the merge succeeds, remove the worktree at \`$WT_PATH\` with \`git worktree remove "$WT_PATH"\` and delete the merged branch if safe (\`git branch -d "$WT_BRANCH"\`).
+- Do not push.
+EOF
+)
+
+agy -p "$PROMPT" --model "$MODEL" --mode auto --disable-slash-commands --add-dir "$WT_PATH"
+
+# Clean up any tmux workspace session still pointing at the removed worktree.
+if command -v tmux >/dev/null 2>&1 && tmux list-sessions >/dev/null 2>&1; then
+  while IFS=$'\t' read -r sess cwd; do
+    if [ "$cwd" = "$WT_PATH" ]; then
+      tmux kill-session -t "=$sess" 2>/dev/null || true
+    fi
+  done < <(tmux list-sessions -F '#{session_name}	#{session_path}')
+fi

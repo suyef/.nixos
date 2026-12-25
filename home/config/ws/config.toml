@@ -9,6 +9,11 @@ name = "editor"
 command = 'fish -C "nvim ."'
 
 [[session.windows]]
+index = 2
+name = "agent"
+command = "fish"
+
+[[session.windows]]
 index = 9
 name = "files"
 command = "file-manager"
