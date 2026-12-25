@@ -161,6 +161,7 @@ in {
       "control-cli"
       "control-ui"
       "reverse-engineer-anything"
+      "socratic-tutor"
     ];
     skills.enableAll = ["pstack"];
     subagents.enableAll = ["pstack" "local"];
