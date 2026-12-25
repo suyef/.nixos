@@ -73,7 +73,7 @@ hl.config({
             render_power = 3,
             offset = { 0, 4 },
         },
-        blur = { enabled = false },
+        blur = { enabled = true },
     },
     animations = { enabled = true },
     dwindle = {

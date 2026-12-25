@@ -71,9 +71,18 @@ in {
 
   # Single source of truth for global agent instructions across harnesses.
   home.file = {
-    ".claude/CLAUDE.md".source = ./config/agents/AGENTS.md;
-    ".codex/AGENTS.md".source = ./config/agents/AGENTS.md;
-    ".gemini/config/AGENTS.md".source = ./config/agents/AGENTS.md;
+    ".claude/CLAUDE.md" = {
+      source = ./config/agents/AGENTS.md;
+      force = true;
+    };
+    ".codex/AGENTS.md" = {
+      source = ./config/agents/AGENTS.md;
+      force = true;
+    };
+    ".gemini/config/AGENTS.md" = {
+      source = ./config/agents/AGENTS.md;
+      force = true;
+    };
     ".codex/rules/10-guardrails.rules".text = codexGuardrails;
   };
 
